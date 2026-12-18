@@ -1,0 +1,68 @@
+# Build the website and the APT repository and deploy them to GitHub Pages.
+# Runs when this repository changes, when a project asks for it (release
+# workflow), and every hour as a fallback (it skips the deployment when no
+# release changed).
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [publish]
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.state.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg
+      - name: Import the signing subkey
+        env:
+          SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+          echo "GPG_KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')" >> "$GITHUB_ENV"
+      - name: Build site and APT repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/build-repo.sh
+      - name: Compare with the live site
+        id: state
+        run: |
+          live=$(curl -fsS https://edupkg.github.io/debian/state.txt 2>/dev/null || true)
+          new=$(cat _site/debian/state.txt)
+          if [ "${{ github.event_name }}" = schedule ] && [ "$live" = "$new" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "Nothing changed."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.state.outputs.changed == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

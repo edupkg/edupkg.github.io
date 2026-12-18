@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>edupkg: Debian packages for education</title>
+<meta name="description" content="Unofficial, tested Debian packages of educational software, starting with Moodle LTS, for schools and other educational institutions.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="./">edu<span>pkg</span></a>
+    <nav>
+      <a href="#install">Install</a>
+      <a href="#packages">Packages</a>
+      <a href="https://github.com/edupkg">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Debian packages for educational software</h1>
+    <p class="lede">Install and update the tools your school runs with <code>apt</code>, like the rest of the server.
+    Long-term support releases only, on Debian stable only, tested on every build.</p>
+  </section>
+
+  <section id="install">
+    <h2>Add the repository</h2>
+    <p>On a Debian 13 (trixie) server:</p>
+    <pre><code>curl -fsSL https://edupkg.github.io/setup.sh | sudo sh</code></pre>
+    <p>The <a href="setup.sh">script</a> downloads the signing key, checks its fingerprint, and adds
+    <code>/etc/apt/sources.list.d/edupkg.sources</code>. To do the same by hand:</p>
+<pre><code>sudo curl -fsSLo /usr/share/keyrings/edupkg-archive-keyring.gpg \
+    https://edupkg.github.io/edupkg-archive-keyring.gpg
+sudo tee /etc/apt/sources.list.d/edupkg.sources &lt;&lt;'END'
+Types: deb
+URIs: https://edupkg.github.io/debian
+Suites: trixie
+Components: moodle-5.3
+Signed-By: /usr/share/keyrings/edupkg-archive-keyring.gpg
+END
+sudo apt update</code></pre>
+  </section>
+
+  <section id="packages">
+    <h2>Packages</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Software</th><th>Debian</th><th>Supported until</th></tr></thead>
+      <tbody>
+        <tr><td><code>moodle-5.3</code></td><td>Moodle 5.3 LTS</td><td>13 (trixie)</td><td>October 2029 (upstream security support)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Moodle</h3>
+    <p>Install the database server first, then Moodle with the configuration for your web server:</p>
+<pre><code>sudo apt install postgresql              # or: mariadb-server
+sudo apt install moodle moodle-nginx     # or: moodle moodle-apache2</code></pre>
+    <p>The installer asks for the site URL, creates the database (with dbconfig-common), and can create
+    the site and its administrator account. Every answer can be preseeded for automated installations.</p>
+    <ul>
+      <li>Code is read-only in <code>/usr/share/moodle</code>; the site configuration is in <code>/etc/moodle</code> and
+      the site data in <code>/var/lib/moodle</code>.</li>
+      <li>PHP-FPM pool, systemd timer for cron, and ready configuration for nginx or Apache.</li>
+      <li>Updates keep the site in maintenance mode until its database upgrade is done, and can run that
+      upgrade automatically.</li>
+      <li>Plugins: selected ones as <code>moodle-plugin-*</code> packages, anything else with
+      <code>moodle-plugin install</code>.</li>
+    </ul>
+    <p>Documentation: <a href="https://github.com/edupkg/moodle-deb/blob/main/debian/moodle.README.Debian">README.Debian</a> ·
+    source and issues: <a href="https://github.com/edupkg/moodle-deb">edupkg/moodle-deb</a></p>
+  </section>
+
+  <section id="security">
+    <h2>Signing key</h2>
+    <p>The repository is signed with this key. <code>setup.sh</code> refuses any other.</p>
+    <p class="fpr">5F81 44F8 B039 C3E0 F728 &nbsp;8BD6 210B DF33 0106 721C</p>
+    <p><a href="edupkg-archive-keyring.asc">Public key (ASCII)</a> · <a href="edupkg-archive-keyring.gpg">Public key (binary keyring)</a></p>
+  </section>
+
+  <section id="about">
+    <h2>About</h2>
+    <p class="note">edupkg is an independent project. Its packages are unofficial and not endorsed by the authors
+    of the software they contain. “Moodle” is a registered trademark of Moodle Pty Ltd.</p>
+    <p>All packaging is free software, built and tested in public on
+    <a href="https://github.com/edupkg">GitHub</a>. Each package is built in a clean Debian container and tested by
+    installing it on fresh systems (both web servers, both databases) and by upgrading from the previous release.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">edupkg · <a href="https://github.com/edupkg">github.com/edupkg</a></div>
+</footer>
+</body>
+</html>

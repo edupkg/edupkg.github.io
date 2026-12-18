@@ -15,7 +15,7 @@ ARCHES="amd64 arm64"
 NAME_RE='^[a-z0-9][a-z0-9.+-]*$'
 
 rm -rf "$OUT"
-mkdir -p "$OUT/debian" dl
+mkdir -p "$OUT/debian/pool" dl
 cp index.html style.css setup.sh edupkg-archive-keyring.gpg edupkg-archive-keyring.asc "$OUT/"
 touch "$OUT/.nojekyll"
 
